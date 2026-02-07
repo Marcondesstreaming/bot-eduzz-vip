@@ -1,0 +1,46 @@
+bot_eduzz_auto.py
+import telebot
+from flask import Flask, request
+import threading
+
+# Token do bot do Telegram
+TOKEN = "8564282609:AAFx5Yqja5BFGAKyYxLBCpsFw-9sXYVgWeQ"
+bot = telebot.TeleBot(TOKEN)
+usuarios_liberados = set()
+
+# Comando /start
+@bot.message_handler(commands=['start'])
+def start(msg):
+    bot.send_message(
+        msg.chat.id,
+        "🔞 Bem-vindo ao Acesso VIP!\n\n"
+        "💰 Para acessar o canal VIP, faça o pagamento em um dos links abaixo:\n\n"
+        "1️⃣ https://chk.eduzz.com/60EEGD8803\n"
+        "2️⃣ https://sun.eduzz.com/60EEGD8803\n\n"
+        "⚠️ Após o pagamento, você será liberado automaticamente."
+    )
+
+# Webhook Eduzz
+app = Flask(__name__)
+
+@app.route('/eduzz', methods=['POST'])
+def eduzz_webhook():
+    data = request.json
+    if data and data.get("status") == "approved":
+        try:
+            telegram_id = int(data["custom_id"])
+            usuarios_liberados.add(telegram_id)
+            bot.send_message(
+                telegram_id,
+                "✅ Pagamento aprovado! Acesso liberado ao canal VIP:\nhttps://t.me/+-gH-MZsNQ4IzYWQx"
+            )
+        except Exception as e:
+            print("Erro ao liberar usuário:", e)
+    return "ok"
+
+# Rodar bot + Flask
+def run_flask():
+    app.run(host="0.0.0.0", port=3000)
+
+threading.Thread(target=run_flask).start()
+bot.polling()
